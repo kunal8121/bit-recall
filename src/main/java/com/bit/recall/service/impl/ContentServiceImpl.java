@@ -5,6 +5,7 @@ import com.bit.recall.domain.*;
 import com.bit.recall.domain.model.ContentCreatedEvent;
 import com.bit.recall.domain.model.ContentResponse;
 import com.bit.recall.domain.model.CreateContentRequest;
+import com.bit.recall.domain.model.StatusDto;
 import com.bit.recall.exception.BitRecallErrorCode;
 import com.bit.recall.exception.BitRecallException;
 import com.bit.recall.repo.AiConfigureRepository;
@@ -92,15 +93,23 @@ public class ContentServiceImpl implements ContentService {
     }
 
     @Override
-    public Optional<Content> findById(String contentId, String userId) {
-        Content content = contentRepository.findById(UUID.fromString(contentId))
+    @Transactional
+    public ContentResponse findById(String contentId, String userId) {
+        UUID contentUuid = UUID.fromString(contentId);
+        UUID userUuid = UUID.fromString(userId);
+        Content content = contentRepository.findById(contentUuid)
                 .orElseThrow(() ->
                         new BitRecallException(BitRecallErrorCode.NOT_FOUND, "Content not found"));
 
-        if (!content.getTopic().getUser().getId().equals(UUID.fromString(userId))) {
+        if (!contentRepository.existsOwnedByUser(contentUuid, userUuid)) {
             throw new BitRecallException(BitRecallErrorCode.FORBIDDEN, "You don't have access to this content");
         }
-        return Optional.of(content);
+        return ContentResponse.builder()
+                .id(content.getId().toString())
+                .text(content.getText())
+                .status(StatusDto.valueOf(content.getStatus().name()))
+                .createdAt(content.getCreatedAt())
+                .build();
     }
 
     @Override
