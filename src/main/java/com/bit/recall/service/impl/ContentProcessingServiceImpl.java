@@ -7,6 +7,7 @@ import com.bit.recall.service.RecallItemGenerator;
 import com.bit.recall.config.ContentProcessorConfig;
 import com.bit.recall.domain.Content;
 import com.bit.recall.domain.RevisionDepth;
+import com.bit.recall.domain.Status;
 import com.bit.recall.domain.model.RecallCardDto;
 import com.bit.recall.domain.model.ContentCreatedEvent;
 import com.bit.recall.exception.BitRecallErrorCode;
@@ -24,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Duration;
 import java.time.Instant;
 
 import static com.bit.recall.promptsUtil.Prompts.CONTENT_PROCESSOR_PROMPT;
@@ -82,7 +84,15 @@ public class ContentProcessingServiceImpl implements ContentProcessingService{
                     .map(content -> content.getProcessingAttemptCount() == null ? 1 : content.getProcessingAttemptCount())
                     .orElse(1);
             long delaySeconds = Math.min(30L * (1L << Math.min(Math.max(attempt - 1, 0), 10)), 21_600L);
-            contentRepository.markAttemptFailed(contentId, attemptId, Instant.now().plusSeconds(delaySeconds));
+            Instant nextAttemptAt = Instant.now().plusSeconds(delaySeconds);
+            int updated = contentRepository.markAttemptFailed(contentId, attemptId, nextAttemptAt);
+            if (updated == 1) {
+                log.warn("Marked contentId={} failed for attemptId={}; attempt={}, retryAfterSeconds={}, nextAttemptAt={}",
+                        contentId, attemptId, attempt, delaySeconds, nextAttemptAt);
+            } else {
+                log.warn("Could not mark contentId={} failed for attemptId={}; processing claim is no longer owned",
+                        contentId, attemptId);
+            }
         } catch (RuntimeException persistenceError) {
             log.error("Failed to persist PROCESSING_FAILED for content ID {}; original processing error follows",
                     contentId, persistenceError);

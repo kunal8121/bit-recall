@@ -45,8 +45,7 @@ public class ContentController {
     @Get("/{id}")
     public ContentResponse getContentById(@PathVariable String id,
                                           Principal principal) {
-        var content = contentService.findById(id, principal.getName());
-        return RestContentMapper.INSTANCE.toContentResponse(content.get());
+        return contentService.findById(id, principal.getName());
     }
 
     @Version(VERSION)

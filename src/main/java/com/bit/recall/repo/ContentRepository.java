@@ -46,6 +46,17 @@ public interface ContentRepository extends JpaRepository<Content, UUID> {
     List<Content> findByTopicId(UUID topicId);
 
     @Query(nativeQuery = true, value = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM contents c
+                JOIN topics t ON t.topic_id = c.topic_id
+                WHERE c.content_id = :contentId
+                  AND t.user_id = :userId
+            )
+            """)
+    boolean existsOwnedByUser(UUID contentId, UUID userId);
+
+    @Query(nativeQuery = true, value = """
             SELECT * FROM contents c
             WHERE c.status = 'UNPROCESSED'
               AND (c.processing_attempt_count < :maxRetries OR :maxRetries IS NULL)
