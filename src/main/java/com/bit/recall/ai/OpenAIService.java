@@ -11,7 +11,7 @@ import static dev.langchain4j.model.chat.Capability.RESPONSE_FORMAT_JSON_SCHEMA;
 @Singleton
 public class OpenAIService implements AiModel {
 
-    private static final String MODEL_NAME = "gpt-4o-mini";
+    private static final String MODEL_NAME = "openai/gpt-oss-120b";
 
     private final String baseUrl;
 
